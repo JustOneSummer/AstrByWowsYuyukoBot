@@ -48,6 +48,14 @@
         box-shadow: 0 2px 12px rgba(200, 190, 255, 0.15);
     }
 
+    /* 数据更新时间：跟在授权状态后面、同一行内；dataUpdateTime 为毫秒时间戳，缺失时不渲染 */
+    .auth-status .update-time {
+        margin-left: 24px;
+        font-size: 22px;
+        font-weight: normal;
+        color: #909399;
+    }
+
     .box-info {
         color: #767171;
         margin: 30px 50px;
@@ -247,6 +255,9 @@
             {% else %}
                 <span>授权状态：</span><span style="color: #E60000; font-weight: bold;">未授权</span>
             {% endif %}
+            {% if data['dataUpdateTime'] %}
+                <span class="update-time">数据更新时间：{{ time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(data['dataUpdateTime'] / 1000)) }}</span>
+            {% endif %}
         </div>
 
         <div class="total-ship-row">
@@ -275,9 +286,8 @@
                             <span class="pr-number"><span class="pr-text"></span></span>
                             <div class="pr-bar" style="background-color: #92D050;"></div>
                             <div class="tips">
-                                <p>tips：未授权数据不准确，仅支持统计已战斗过的舰船</p>
-                                <p>授权地址(点击右上角WG图标)：<span style="color: red">wows.mgaia.top</span></p>
-                                <p>频道搜索"战舰世界-yuyuko"即可使用稳定的腾讯官方机器人~</p>
+                                <p>授权地址：<span style="color: red">wows.shinoaki.com</span> 战绩查询的账号数据授权按钮</p>
+                                <p>国服请参考<span style="color: red">战舰世界-Yuyuko</span>频道插件板块的置顶帖子获取详细数据</p>
                             </div>
                         </div>
                     </div>

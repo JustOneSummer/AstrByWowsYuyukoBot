@@ -78,6 +78,16 @@
         margin-left: 75px;
     }
 
+    /* 数据更新时间：dataUpdateTime 为毫秒时间戳，缺失时不渲染 */
+    .update-time {
+        font-size: 18px;
+        color: #909399;
+        font-weight: normal;
+        text-align: left;
+        margin-left: 75px;
+        margin-top: 6px;
+    }
+
     .number {
         font-size: 50px;
         color: #6a11cb;
@@ -162,6 +172,95 @@
         text-align: center;
     }
 
+    /* ===== 组合包（type=combo）：一张卡里列出全部内容，占两格宽 ===== */
+    .shop-item--combo {
+        flex: 2 1 40%;
+        margin: 20px 10px;
+        padding: 14px 18px;
+        text-align: left;
+        border: 2px solid rgba(180, 160, 230, 0.6);
+        border-radius: 16px;
+        background: rgba(245, 240, 255, 0.5);
+        box-shadow: 0 2px 12px rgba(200, 190, 255, 0.15);
+    }
+
+    .combo-head {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .combo-pack {
+        width: 130px;
+        max-height: 120px;
+        object-fit: contain;
+        flex: none;
+    }
+
+    .combo-main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .combo-name {
+        font-size: 24px;
+        font-weight: normal;
+        color: #4a4a4a;
+        word-break: break-word;
+    }
+
+    .combo-parts {
+        margin-top: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+    }
+
+    .combo-part {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 20px;
+        font-weight: normal;
+        color: #5a5a5a;
+    }
+
+    .combo-part img {
+        width: 26px;
+        height: 26px;
+        object-fit: contain;
+    }
+
+    .combo-part-num {
+        color: #2c3e50;
+    }
+
+    .combo-foot {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px dashed rgba(180, 160, 230, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 20px;
+        font-weight: normal;
+        color: #6a6a6a;
+    }
+
+    .combo-price {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 22px;
+        color: #4a4a4a;
+    }
+
+    .combo-price img {
+        max-width: 40px;
+        max-height: 40px;
+        object-fit: contain;
+    }
+
     .ix-right img {
         width: 200px;
         margin: 50px;
@@ -205,6 +304,12 @@
                     </div>
                 {% endif %}
 
+                {% if data['dataUpdateTime'] %}
+                    <div class="update-time">
+                        数据更新时间：{{ time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(data['dataUpdateTime'] / 1000)) }}
+                    </div>
+                {% endif %}
+
 
                 <div class="number">
                     {{ data['shipCount'] }}
@@ -217,7 +322,8 @@
         </div>
 
         <div class="recnet-time">
-            <p>授权数据校准请访问"wows.mgaia.top"，右上角选择服务器后点击WG图标</p>
+            <p>授权地址：<span style="color: red">wows.shinoaki.com</span> 战绩查询的账号数据授权按钮</p>
+            <p>国服请参考<span style="color: red">战舰世界-Yuyuko</span>频道插件板块的置顶帖子获取详细数据</p>
         </div>
 
         <div class="x-row">
@@ -307,26 +413,64 @@
 
         <div class="ix-row">
             {% for each in data['exchangeView']['exchangeList'] %}
-                <div class="shop-item">
-                    <div style="height: 150px;">
-                        <img src="{{ each['iconUrl'] }}" style="width: 160px;max-height: 140px; display: inline-block">
+                {% if each['type'] == 'combo' and each['items'] and each['items'].length %}
+                    {# 组合包：图标 + 名称 + 内容项（图标/名称/×数量）+ 兑换上限/单价 #}
+                    <div class="shop-item shop-item--combo">
+                        <div class="combo-head">
+                            <img class="combo-pack" src="{{ each['iconUrl'] }}">
+                            <div class="combo-main">
+                                <div class="combo-name">{{ each['name'] }}</div>
+                                <div class="combo-parts">
+                                    {% for part in each['items'] %}
+                                        <span class="combo-part">
+                                            {% if part['iconUrl'] %}
+                                                <img src="{{ part['iconUrl'] }}">
+                                            {% endif %}
+                                            <span>{{ part['name'] }}</span>
+                                            {% if part['number'] %}
+                                                <span class="combo-part-num">×{{ part['number'] }}</span>
+                                            {% endif %}
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="combo-foot">
+                            <span>
+                                {% if each['maxNumber'] == 0 %}
+                                    可无限兑换
+                                {% else %}
+                                    最多可兑换 {{ each['maxNumber'] }}
+                                {% endif %}
+                            </span>
+                            <span class="combo-price">
+                                <img src="{{ data['exchangeView']['iconUrl'] }}">
+                                <span>{{ each['price'] }}</span>
+                            </span>
+                        </div>
                     </div>
-                    {% if each['have'] %}
-                        <div style="font-size: 22px; font-weight: normal;color: #DF9B2D;">{{ each['name'] }}</div>
-                    {% else %}
-                        <div style="font-size: 22px; font-weight: normal;">{{ each['name'] }}</div>
-                    {% endif %}
-                    {% if each['maxNumber'] == 0 %}
-                        <div style="font-size: 22px; font-weight: normal;">可无限兑换</div>
-                    {% else %}
-                        <div style="font-size: 22px; font-weight: normal;">最多可兑换&nbsp;&nbsp;<span>{{ each['maxNumber'] }}</span></div>
-                    {% endif %}
-                    <div style="font-weight: normal; display: flex; justify-content: center;">
-                        <img src="{{ data['exchangeView']['iconUrl'] }}" style="max-width: 50px; display: inline-block;">
-                        <div style="width: 20px;"></div>
-                        <div style="display: flex; justify-content: center; align-items: center; font-size: 24px;">{{ each['price'] }}</div>
+                {% else %}
+                    <div class="shop-item">
+                        <div style="height: 150px;">
+                            <img src="{{ each['iconUrl'] }}" style="width: 160px;max-height: 140px; display: inline-block">
+                        </div>
+                        {% if each['have'] %}
+                            <div style="font-size: 22px; font-weight: normal;color: #DF9B2D;">{{ each['name'] }}</div>
+                        {% else %}
+                            <div style="font-size: 22px; font-weight: normal;">{{ each['name'] }}</div>
+                        {% endif %}
+                        {% if each['maxNumber'] == 0 %}
+                            <div style="font-size: 22px; font-weight: normal;">可无限兑换</div>
+                        {% else %}
+                            <div style="font-size: 22px; font-weight: normal;">最多可兑换&nbsp;&nbsp;<span>{{ each['maxNumber'] }}</span></div>
+                        {% endif %}
+                        <div style="font-weight: normal; display: flex; justify-content: center;">
+                            <img src="{{ data['exchangeView']['iconUrl'] }}" style="max-width: 50px; display: inline-block;">
+                            <div style="width: 20px;"></div>
+                            <div style="display: flex; justify-content: center; align-items: center; font-size: 24px;">{{ each['price'] }}</div>
+                        </div>
                     </div>
-                </div>
+                {% endif %}
             {% endfor %}
         </div>
 

@@ -42,7 +42,7 @@ async def set_BindInfo(hikari: Hikari_Model) -> Hikari_Model:
     else:
         return hikari.error('当前请求状态错误')
     url = f'{hikari_config.yuyuko_url}/api/user/platform/switch/bind'
-    params = {'platformType': hikari.Input.Platform, 'platformId': hikari.Input.PlatformId, 'accountId': hikari.Input.AccountId}
+    params = {'platformType': hikari.Input.Platform, 'platformId': hikari.Input.PlatformId, 'accountId': hikari.Input.AccountId, 'server': hikari.Input.Server}
     client_yuyuko = await get_client_yuyuko(hikari.UserInfo)
     resp = await client_yuyuko.post(url, json=params, timeout=20)
     result = json.loads(resp.content)
@@ -59,7 +59,7 @@ async def set_special_BindInfo(hikari: Hikari_Model) -> Hikari_Model:
     if hikari.Status != 'init':
         return hikari.error('当前请求状态错误')
     url = f'{hikari_config.yuyuko_url}/api/user/platform/switch/bind'
-    params = {'platformType': hikari.Input.Platform, 'platformId': hikari.Input.PlatformId, 'accountId': hikari.Input.AccountId}
+    params = {'platformType': hikari.Input.Platform, 'platformId': hikari.Input.PlatformId, 'accountId': hikari.Input.AccountId, 'server': hikari.Input.Server}
     client_yuyuko = await get_client_yuyuko(hikari.UserInfo)
     resp = await client_yuyuko.post(url, json=params, timeout=20)
     result = json.loads(resp.content)
@@ -94,13 +94,15 @@ async def change_BindInfo(hikari: Hikari_Model) -> Hikari_Model:
             hikari.Input.Select_Data = hikari.Output.Data
         if hikari.Input.Select_Index > len(hikari.Input.Select_Data):
             return hikari.error('请选择正确的序号')
-        hikari.Input.AccountId = hikari.Input.Select_Data[hikari.Input.Select_Index - 1]['accountId']
+        selected = hikari.Input.Select_Data[hikari.Input.Select_Index - 1]
+        hikari.Input.AccountId = selected['accountId']
+        hikari.Input.Server = selected['server']  # switch/bind 必传 server
         hikari.Status = 'init'
         # 切换绑定
         hikari = await set_BindInfo(hikari)
         if hikari.Status == 'success':
             return hikari.success(
-                f"切换绑定成功,当前绑定账号{hikari.Input.Select_Data[hikari.Input.Select_Index - 1]['server']}：{hikari.Input.Select_Data[hikari.Input.Select_Index - 1]['userName']}"
+                f"切换绑定成功,当前绑定账号{selected['server']}：{selected['userName']}"
             )
 
 
@@ -128,15 +130,16 @@ async def delete_BindInfo(hikari: Hikari_Model) -> Hikari_Model:
             hikari.Input.Select_Data = hikari.Output.Data
         if hikari.Input.Select_Index > len(hikari.Input.Select_Data):
             return hikari.error('请选择正确的序号')
-        hikari.Input.AccountId = hikari.Input.Select_Data[hikari.Input.Select_Index - 1]['accountId']
+        selected = hikari.Input.Select_Data[hikari.Input.Select_Index - 1]
+        hikari.Input.AccountId = selected['accountId']
         url = f'{hikari_config.yuyuko_url}/api/user/platform/remove/bind'
-        params = {'platformType': hikari.Input.Platform, 'platformId': hikari.Input.PlatformId, 'accountId': hikari.Input.AccountId}
+        params = {'platformType': hikari.Input.Platform, 'platformId': hikari.Input.PlatformId, 'accountId': hikari.Input.AccountId, 'server': selected['server']}
         client_yuyuko = await get_client_yuyuko(hikari.UserInfo)
         resp = await client_yuyuko.request('DELETE', url=url, json=params, timeout=20)
         result = json.loads(resp.content)
         if result['code'] == 200 and result['message'] == 'success':
             return hikari.success(
-                f"删除绑定成功，删除的账号为{hikari.Input.Select_Data[hikari.Input.Select_Index - 1]['server']}：{hikari.Input.Select_Data[hikari.Input.Select_Index - 1]['userName']}"
+                f"删除绑定成功，删除的账号为{selected['server']}：{selected['userName']}"
             )
         else:
             return hikari.failed(f"{result['message']}")
